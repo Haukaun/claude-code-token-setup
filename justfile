@@ -40,9 +40,9 @@ mac-install-plugins:
     claude plugin install caveman@caveman
     @echo "Installed plugins (their hooks/commands/skills come bundled)."
 
-# Skills via the `npx skills` CLI (github.com/vercel-labs/skills), installed into
-# the user-global ~/.claude/skills. Requires Node/npx. -g/--global is required —
-# without it the CLI installs project-level, nesting a stray .claude/skills under cwd.
+# Requires Node/npx. -g/--global is required — without it the CLI installs
+# project-level, nesting a stray .claude/skills under cwd.
+# Skills via `npx skills` (github.com/vercel-labs/skills) → ~/.claude/skills
 mac-install-skills:
     mkdir -p ~/.claude/skills
     npx -y skills add vercel-labs/skills --skill find-skills --agent claude-code -g -y
@@ -51,27 +51,27 @@ mac-install-skills:
     npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y
     @echo "Installed skills (find-skills, skill-creator, frontend-ui-engineering, security-audit)."
 
-# rtk — Rust CLI-output token-killer + its transparent Bash-rewrite hook.
 # https://github.com/rtk-ai/rtk . `rtk init -g` writes the global Claude hook.
+# rtk — Rust CLI-output token-killer + its transparent Bash-rewrite hook.
 mac-install-rtk:
     brew install rtk || curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | sh
     rtk init -g --auto-patch
     @echo "Installed rtk + global hook. Restart Claude Code; verify with 'rtk init --show'."
 
+# Idempotent, non-clobbering; the model applies to CLI and desktop alike.
 # Security guard + "model": "opusplan" → ~/.claude/settings.json
-# (idempotent, non-clobbering; model applies to CLI and desktop alike).
 mac-install-hooks:
     mkdir -p ~/.claude/hooks
     cp scripts/security_guard.py ~/.claude/hooks/
     python3 scripts/merge_settings.py
 
-# Update everything to the latest upstream versions. `git pull` this repo first
-# to pick up new agents, hooks and recipes.
+# `git pull` this repo first to pick up new agents, hooks and recipes.
+# Update everything to the latest upstream versions.
 mac-update: mac-update-plugins mac-install-skills mac-update-rtk mac-install-agents mac-install-hooks
     @echo "Updated. Restart Claude Code to load the new versions."
 
+# Re-running install doesn't: `marketplace add` skips existing marketplaces.
 # Refresh the marketplaces, then update each plugin to its latest version.
-# (Re-running install doesn't: `marketplace add` skips existing marketplaces.)
 mac-update-plugins:
     claude plugin marketplace update
     claude plugin update superpowers
@@ -156,13 +156,15 @@ win-install-plugins:
     claude plugin install ponytail
     claude plugin install caveman@caveman
 
-# Skills via `npx skills` into %USERPROFILE%\.claude\skills. Requires Node/npx. -g/--global
-# is required — without it the CLI installs project-level, nesting a stray .claude\skills under cwd.
+# Requires Node/npx. -g/--global is required — without it the CLI installs
+# project-level, nesting a stray .claude\skills under cwd.
+# Skills via `npx skills` → %USERPROFILE%\.claude\skills
 win-install-skills:
     powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\skills | Out-Null; Set-Location \$env:USERPROFILE; npx -y skills add vercel-labs/skills --skill find-skills --agent claude-code -g -y; npx -y skills add anthropics/skills --skill skill-creator --agent claude-code -g -y; npx -y skills add addyosmani/agent-skills --skill frontend-ui-engineering --agent claude-code -g -y; npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y"
 
-# rtk — skip if present, else `cargo install`, else the latest release zip into ~\.local\bin
-# (added to PATH); then init the hook. Logic lives in scripts/rtk_windows.ps1.
+# Skips if present, else `cargo install`, else the latest release zip into ~\.local\bin
+# (added to PATH); then inits the hook. Logic lives in scripts/rtk_windows.ps1.
+# rtk + its global hook.
 win-install-rtk:
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/rtk_windows.ps1
 
@@ -170,8 +172,8 @@ win-install-hooks:
     powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\hooks | Out-Null; Copy-Item scripts\security_guard.py \$env:USERPROFILE\.claude\hooks\ -Force"
     uv run --no-project python scripts/merge_settings.py
 
-# Update everything to the latest upstream versions. `git pull` this repo first
-# to pick up new agents, hooks and recipes.
+# `git pull` this repo first to pick up new agents, hooks and recipes.
+# Update everything to the latest upstream versions.
 win-update: win-update-plugins win-install-skills win-update-rtk win-install-agents win-install-hooks
     @echo "Updated. Restart Claude Code to load the new versions."
 
