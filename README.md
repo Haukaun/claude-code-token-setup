@@ -28,6 +28,8 @@ The core idea: route grunt work (locate, edit) to **Haiku** and reserve **Sonnet
 - [frontend-ui-engineering](https://github.com/addyosmani/agent-skills) — Addy Osmani's frontend UI engineering skill.
 - [security-audit](https://github.com/cloudflare/security-audit-skill) — Cloudflare's multi-phase security audit: maps the codebase, hunts with isolated subagents, has fresh agents try to disprove each finding, and writes `REPORT.md` + `findings.json`. Loads only when you ask for an audit; a full run is token-heavy, so use it deliberately.
 
+> **Where the skills show up:** these are Claude Code skills, so they load in the `claude` CLI and in the desktop app's **Code** tab only. They do **not** appear in the app's **Chat** tab or in the Skills list of your claude.ai settings; those are account skills, managed separately. In Claude Code, a skill loads on its own when your request matches its description (e.g. "run a security audit on this repo"), or you can call it directly by typing `/` and its name (e.g. `/security-audit`).
+
 **rtk** — [rtk-ai/rtk](https://github.com/rtk-ai/rtk), the Rust "token killer": a CLI proxy that compresses shell-command output (60–90% less noise) before it reaches the context. `rtk init -g` installs a transparent hook that rewrites Bash commands automatically.
 
 **Hooks & settings** — merged into `~/.claude/settings.json` (non-clobbering):
