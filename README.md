@@ -75,6 +75,19 @@ just mac-install-hooks      # security guard + opusplan model (idempotent, non-c
 
 `just --list` shows every recipe (each has a `win-` twin).
 
+## Update
+
+Re-running `install-all` does not update plugins that are already installed, so use the update recipe:
+
+```sh
+git pull                     # new agents, hooks and recipes from this repo
+just mac-update              # Windows: just win-update
+```
+
+It refreshes the plugin marketplaces and updates superpowers, ponytail and caveman, re-installs the skills from their repos, upgrades rtk (Homebrew, the install script, or on Windows the latest release zip / `cargo install --force`), and re-copies the agents and security guard. Restart Claude Code afterward.
+
+Nothing is pinned to a version, so an update pulls whatever each upstream project has released, untested against this setup.
+
 ## Uninstall
 
 ```sh

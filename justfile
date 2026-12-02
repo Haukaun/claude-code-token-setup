@@ -65,6 +65,25 @@ mac-install-hooks:
     cp scripts/security_guard.py ~/.claude/hooks/
     python3 scripts/merge_settings.py
 
+# Update everything to the latest upstream versions. `git pull` this repo first
+# to pick up new agents, hooks and recipes.
+mac-update: mac-update-plugins mac-install-skills mac-update-rtk mac-install-agents mac-install-hooks
+    @echo "Updated. Restart Claude Code to load the new versions."
+
+# Refresh the marketplaces, then update each plugin to its latest version.
+# (Re-running install doesn't: `marketplace add` skips existing marketplaces.)
+mac-update-plugins:
+    claude plugin marketplace update
+    claude plugin update superpowers
+    claude plugin update ponytail
+    claude plugin update caveman@caveman
+
+# rtk: `brew upgrade` if brew-managed, else rerun the install script; then refresh the hook.
+mac-update-rtk:
+    brew upgrade rtk 2>/dev/null || curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | sh
+    rtk init -g --auto-patch
+    @echo "Updated rtk. Check the version with 'rtk --version'."
+
 # --- uninstalls ---
 
 mac-uninstall-all: mac-uninstall-hooks mac-uninstall-agents mac-uninstall-graphify mac-uninstall-rtk mac-uninstall-skills mac-uninstall-plugins
@@ -142,15 +161,29 @@ win-install-plugins:
 win-install-skills:
     powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\skills | Out-Null; Set-Location \$env:USERPROFILE; npx -y skills add vercel-labs/skills --skill find-skills --agent claude-code -g -y; npx -y skills add anthropics/skills --skill skill-creator --agent claude-code -g -y; npx -y skills add addyosmani/agent-skills --skill frontend-ui-engineering --agent claude-code -g -y; npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y"
 
-# rtk — download the Windows release zip, put rtk.exe on ~\.local\bin (on PATH), then init the hook.
-# See https://github.com/rtk-ai/rtk/releases . Falls back to cargo install if present.
+# rtk — skip if present, else `cargo install`, else the latest release zip into ~\.local\bin
+# (added to PATH); then init the hook. Logic lives in scripts/rtk_windows.ps1.
 win-install-rtk:
-    powershell -NoProfile -Command "if (Get-Command rtk -ErrorAction SilentlyContinue) { Write-Host 'rtk already installed.' } elseif (Get-Command cargo -ErrorAction SilentlyContinue) { cargo install --git https://github.com/rtk-ai/rtk } else { $ErrorActionPreference='Stop'; $bin = \"$env:USERPROFILE\.local\bin\"; New-Item -ItemType Directory -Force -Path $bin | Out-Null; $zip = Join-Path $env:TEMP 'rtk.zip'; $url = (Invoke-RestMethod https://api.github.com/repos/rtk-ai/rtk/releases/latest).assets | Where-Object { $_.name -like '*pc-windows-msvc.zip' } | Select-Object -First 1 -ExpandProperty browser_download_url; Invoke-WebRequest -Uri $url -OutFile $zip; Expand-Archive -Path $zip -DestinationPath $bin -Force; Remove-Item $zip; if (($env:PATH -split ';') -notcontains $bin) { [Environment]::SetEnvironmentVariable('Path', \"$([Environment]::GetEnvironmentVariable('Path','User'));$bin\", 'User'); $env:PATH += \";$bin\" }; Write-Host \"Installed rtk.exe to $bin\" }"
-    rtk init -g --auto-patch
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/rtk_windows.ps1
 
 win-install-hooks:
     powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\hooks | Out-Null; Copy-Item scripts\security_guard.py \$env:USERPROFILE\.claude\hooks\ -Force"
     uv run --no-project python scripts/merge_settings.py
+
+# Update everything to the latest upstream versions. `git pull` this repo first
+# to pick up new agents, hooks and recipes.
+win-update: win-update-plugins win-install-skills win-update-rtk win-install-agents win-install-hooks
+    @echo "Updated. Restart Claude Code to load the new versions."
+
+win-update-plugins:
+    claude plugin marketplace update
+    claude plugin update superpowers
+    claude plugin update ponytail
+    claude plugin update caveman@caveman
+
+# rtk: update the way it was installed (release zip or `cargo install --force`), then re-init the hook.
+win-update-rtk:
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/rtk_windows.ps1 -Update
 
 win-uninstall-all: win-uninstall-hooks win-uninstall-agents win-uninstall-graphify win-uninstall-rtk win-uninstall-skills win-uninstall-plugins
     @echo "Removed setup."
