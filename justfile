@@ -109,8 +109,12 @@ mac-uninstall-plugins:
     claude plugin marketplace remove caveman || true
     claude plugin marketplace remove i-have-adhd || true
     claude plugin marketplace remove claude-hud || true
-    # Leftover ponytail state markers (safe: only touches ponytail's own files).
+    # State files ponytail and caveman write while running (only their own files).
     rm -f ~/.claude/.ponytail-active ~/.claude/.ponytail-statusline-nudged
+    rm -rf ~/.claude/ponytail-modes
+    rm -f ~/.claude/.caveman-active ~/.claude/.caveman-mode-log.jsonl \
+          ~/.claude/.caveman-nudge-shown ~/.claude/hooks/caveman-statusline.sh
+    -rmdir ~/.claude/hooks 2>/dev/null
     @echo "Removed plugins + marketplaces."
 
 # Best-effort: dir names follow whatever each skill CLI created under ~/.claude/skills.
@@ -205,7 +209,7 @@ win-uninstall-plugins:
     -claude plugin marketplace remove caveman
     -claude plugin marketplace remove i-have-adhd
     -claude plugin marketplace remove claude-hud
-    powershell -NoProfile -Command "'.ponytail-active','.ponytail-statusline-nudged' | ForEach-Object { Remove-Item -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\\\$_\" }"
+    powershell -NoProfile -Command "'.ponytail-active','.ponytail-statusline-nudged','ponytail-modes','.caveman-active','.caveman-mode-log.jsonl','.caveman-nudge-shown','hooks\caveman-statusline.sh' | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\\\$_\" }"
 
 win-uninstall-skills:
     powershell -NoProfile -Command "'find-skills','agent-browser','skill-creator','frontend-ui-engineering','security-audit' | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\skills\\\$_\" }"
