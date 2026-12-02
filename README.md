@@ -92,16 +92,6 @@ It refreshes the plugin marketplaces and updates superpowers, ponytail and cavem
 
 Nothing is pinned to a version, so an update pulls whatever each upstream project has released, untested against this setup.
 
-## Measure
-
-To see whether the setup actually saves tokens, run [ccusage](https://github.com/ryoppippi/ccusage). It reads Claude Code's local logs and reports tokens and cost per model:
-
-```sh
-just usage daily             # per day; also: session, monthly, blocks
-```
-
-It runs through `npx`, so there is nothing to install or uninstall. For shell-output savings alone, `rtk gain` shows what rtk compressed.
-
 ## Uninstall
 
 ```sh
