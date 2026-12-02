@@ -2,12 +2,10 @@
 """Merge this repo's user-level settings.json bits into ~/.claude/settings.json
 without clobbering existing settings:
 
-  1. The graphify-hint UserPromptSubmit hook (identified by the 'graphify-out'
-     marker in its command, so re-running is a no-op).
-  2. The security-guard PreToolUse hook (identified by the 'security_guard'
+  1. The security-guard PreToolUse hook (identified by the 'security_guard'
      marker). The referenced script is copied to ~/.claude/hooks/ by the
      install recipe before this runs.
-  3. "model": "opusplan" — Opus while in plan mode, Sonnet for everything else.
+  2. "model": "opusplan" — Opus while in plan mode, Sonnet for everything else.
      Only set when absent, so an explicit user choice is never overwritten.
      (settings.json is shared by the Claude Code CLI and the desktop app, so
      this applies to both.)
@@ -18,12 +16,10 @@ plugin and are installed by `claude plugin install`.
 import json
 from pathlib import Path
 
-MARKER = "graphify-out"
 GUARD_MARKER = "security_guard"
 MODEL = "opusplan"
 SETTINGS = Path.home() / ".claude" / "settings.json"
 HOOKS_DIR = Path(__file__).resolve().parent.parent / "hooks"
-HOOK_FRAGMENT = HOOKS_DIR / "graphify-hint.json"
 GUARD_FRAGMENT = HOOKS_DIR / "security-guard.json"
 
 
@@ -44,15 +40,7 @@ def main():
     data = json.loads(SETTINGS.read_text()) if SETTINGS.exists() else {}
     changed = False
 
-    ups = data.setdefault("hooks", {}).setdefault("UserPromptSubmit", [])
-    if has_marker(ups, MARKER):
-        print("graphify hook already present — no change")
-    else:
-        ups.append(load_fragment(HOOK_FRAGMENT))
-        changed = True
-        print("merged graphify hook")
-
-    pre = data["hooks"].setdefault("PreToolUse", [])
+    pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
     if has_marker(pre, GUARD_MARKER):
         print("security-guard hook already present — no change")
     else:

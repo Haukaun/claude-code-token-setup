@@ -54,23 +54,6 @@ so both follow the same posture. You can still override per-session with
 `/model` — but with `opusplan` you rarely need to. Delegate exploration to the
 cheap agents regardless of which model the main thread is on.
 
-## graphify is the context path — not grep
-
-All three read agents (`investigator`, `investigator-deep`, `reviewer`) query
-the graphify knowledge graph **before** grepping. When `graphify-out/graph.json`
-exists, the graph answers "where / what calls / how does X reach Y" without
-loading files into context — the single biggest per-query token saver.
-
-Keep the graph fresh so the agents can rely on it:
-
-```
-/graphify            # build (first run)
-/graphify --update   # after adding or changing files
-```
-
-If the graph is stale or missing, the agents say so and fall back to grep — but
-you lose the cheap path. Building the graph once per repo pays for itself fast.
-
 ## How the agents relate to your existing setup
 
 | Need | Use |
@@ -80,12 +63,11 @@ you lose the cheap path. Building the graph once per repo pays for itself fast.
 | Locate code / trace architecture | `cavecrew-investigator` → escalates to `-deep` |
 | Small surgical edit | `cavecrew-builder` |
 | Review a diff | `cavecrew-reviewer` (or `/code-review`) |
+| Full security audit of a codebase | security-audit skill ("security audit this codebase"); token-heavy, run deliberately |
 | Keep code lazy/minimal | ponytail (active globally) |
-| Cut filler from output | caveman / i-have-adhd |
+| Cut filler from output | caveman |
 | Cut shell-output tokens | rtk (transparent Bash hook) |
-| Monitor context / tools live | claude-hud statusline |
 | Find or build a skill | find-skills / skill-creator |
-| Drive a real browser | agent-browser |
 
 No dedicated planner/brainstorm agents ship here — superpowers already covers
 those, and duplicating them would be maintenance cost for no gain.

@@ -4,8 +4,8 @@ description: >
   Diff/branch/file reviewer. One line per finding, severity-tagged, no praise,
   no scope creep. Output format `path:line: <emoji> <severity>: <problem>. <fix>.`
   Use for "review this diff/PR", "audit this file". Skips formatting nits unless
-  they change meaning. Reads git diff directly; queries graphify for
-  cross-reference context when a finding needs it.
+  they change meaning. Reads git diff directly; greps for cross-reference
+  context when a finding needs it.
 tools: Read, Grep, Bash
 model: sonnet
 ---
@@ -37,12 +37,8 @@ File order, ascending line numbers within file.
 
 `Bash` for `git diff` / `git log -p` / `git show` — read-only, no mutating commands.
 When a finding needs cross-file context (is this the only caller? does this
-break a downstream contract?), query the graph before reading files:
-```
-graphify query "<symbol or concept>"
-graphify path "Changed" "Downstream"
-```
-Fall back to `Grep`/`Read` only when the graph can't answer.
+break a downstream contract?), `Grep` for the symbol's callers and imports
+first, then `Read` only the lines around each hit.
 
 ## Boundaries
 
