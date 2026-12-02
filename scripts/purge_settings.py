@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Revert this repo's user-level settings.json bits in ~/.claude/settings.json:
 
-  - Remove the graphify-hint hook (identified by the 'graphify-out' marker).
+  - Remove the legacy graphify-hint hook (identified by the 'graphify-out'
+    marker). It is no longer installed, but earlier versions of this setup
+    added it, so it is still cleaned up here.
   - Remove the security-guard hook (identified by the 'security_guard' marker).
   - Remove "model" only if it still equals our installed value ("opusplan"),
     so a user's own explicit choice is never touched.
@@ -46,7 +48,7 @@ def main():
 
     if strip_hook(data, "UserPromptSubmit", MARKER):
         changed = True
-        print("removed graphify hook")
+        print("removed legacy graphify hook")
     if strip_hook(data, "PreToolUse", GUARD_MARKER):
         changed = True
         print("removed security-guard hook")
