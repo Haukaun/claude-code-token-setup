@@ -28,6 +28,7 @@ The core idea: route grunt work (locate, edit) to **Haiku** and reserve **Sonnet
 - [find-skills](https://github.com/mgiovani/cc-arsenal) — discovers and installs the right skill for a task.
 - [agent-browser](https://github.com/mgiovani/cc-arsenal) — lets Claude drive a real browser to use any website.
 - [skill-creator](https://github.com/anthropics/skills) — Anthropic's own skill for building your own skills.
+- [frontend-ui-engineering](https://github.com/addyosmani/agent-skills) — Addy Osmani's frontend UI engineering skill.
 
 **rtk** — [rtk-ai/rtk](https://github.com/rtk-ai/rtk), the Rust "token killer": a CLI proxy that compresses shell-command output (60–90% less noise) before it reaches the context. `rtk init -g` installs a transparent hook that rewrites Bash commands automatically.
 
@@ -46,7 +47,7 @@ Planning/brainstorming agents are intentionally **not** shipped — superpowers 
 - [Claude Code](https://claude.com/claude-code) (the `claude` CLI on `PATH`)
 - [`just`](https://just.systems) — `brew install just` / `winget install Casey.Just`
 - [`uv`](https://astral.sh/uv) — for the graphify install
-- Node / `npx` — for the `npx skills` CLI (find-skills, agent-browser, skill-creator)
+- Node / `npx` — for the `npx skills` CLI (find-skills, agent-browser, skill-creator, frontend-ui-engineering)
 - [`rtk`](https://github.com/rtk-ai/rtk) — `brew install rtk` (the `mac-install-rtk` recipe does this for you)
 - `python3` — for the settings-hook merge (standard on macOS/Linux)
 
@@ -70,7 +71,7 @@ Install piece by piece if you prefer:
 ```sh
 just mac-install-agents     # CaveCrew subagents only
 just mac-install-plugins    # superpowers + ponytail + caveman + i-have-adhd + claude-hud
-just mac-install-skills     # find-skills, agent-browser, skill-creator (npx skills)
+just mac-install-skills     # find-skills, agent-browser, skill-creator, frontend-ui-engineering (npx skills)
 just mac-install-graphify   # graphify CLI + skill
 just mac-install-rtk        # rtk binary + transparent Bash-rewrite hook
 just mac-install-hooks      # graphify hint hook (idempotent, non-clobbering)
@@ -87,7 +88,7 @@ just mac-uninstall-all       # removes everything this repo installed
 `mac-uninstall-all` reverses the whole setup and tidies up after it:
 
 - **agents / skills** — removes the CaveCrew agent files and the `npx skills` dirs, then prunes the now-empty `~/.claude/{agents,skills,hooks}` dirs.
-- **plugins** — uninstalls the four plugins + their marketplaces, and clears ponytail's leftover state markers.
+- **plugins** — uninstalls the five plugins + their marketplaces, and clears ponytail's leftover state markers.
 - **rtk** — removes the hook, the binary (if brew-managed), and rtk's config (`~/.config/rtk`).
 - **settings** — strips only *this repo's* hooks (matched by the `graphify-out` / `security_guard` markers) and reverts `model` only if it's still `opusplan`; everything else in `settings.json` is left untouched.
 
