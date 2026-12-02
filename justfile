@@ -16,6 +16,11 @@ agents_dir := "agents"
 default:
     @just --list
 
+# e.g. `just usage daily`, `just usage session`; nothing to install or uninstall.
+# Token and cost report from Claude Code's local logs (ccusage via npx).
+usage *args:
+    npx -y ccusage@latest {{args}}
+
 # =====================================================================
 # macOS / Linux
 # =====================================================================

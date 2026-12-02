@@ -15,6 +15,8 @@ The core idea: route grunt work (locate, edit) to **Haiku** and reserve **Sonnet
 | `cavecrew-reviewer` | sonnet | Diff/branch review. One line per finding, severity-tagged. |
 | `cavecrew-investigator-deep` | sonnet | Cross-module tracing. Spawned only when the investigator escalates. |
 
+The caveman plugin ships its own `caveman:cavecrew-investigator`, `caveman:cavecrew-builder` and `caveman:cavecrew-reviewer`, and they can't be removed without removing caveman. Prefer this repo's versions: its builder is pinned to Haiku with no Bash (the plugin's runs on your main model with every tool), and its reviewer uses Sonnet for judgment calls. Name them explicitly ("use cavecrew-builder to …") to be sure you get these.
+
 **Plugins** (installed from their marketplaces via `claude plugin`; their hooks, commands, and skills come bundled):
 
 - [superpowers](https://github.com/obra/superpowers-marketplace) — brainstorming, writing-plans, TDD, debugging, code-review skills.
@@ -89,6 +91,16 @@ just mac-update              # Windows: just win-update
 It refreshes the plugin marketplaces and updates superpowers, ponytail and caveman, re-installs the skills from their repos, upgrades rtk (Homebrew, the install script, or on Windows the latest release zip / `cargo install --force`), and re-copies the agents and security guard. Restart Claude Code afterward.
 
 Nothing is pinned to a version, so an update pulls whatever each upstream project has released, untested against this setup.
+
+## Measure
+
+To see whether the setup actually saves tokens, run [ccusage](https://github.com/ryoppippi/ccusage). It reads Claude Code's local logs and reports tokens and cost per model:
+
+```sh
+just usage daily             # per day; also: session, monthly, blocks
+```
+
+It runs through `npx`, so there is nothing to install or uninstall. For shell-output savings alone, `rtk gain` shows what rtk compressed.
 
 ## Uninstall
 
