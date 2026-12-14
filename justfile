@@ -109,7 +109,9 @@ mac-uninstall-plugins:
     rm -f ~/.claude/.ponytail-active ~/.claude/.ponytail-statusline-nudged
     rm -rf ~/.claude/ponytail-modes
     rm -f ~/.claude/.caveman-active ~/.claude/.caveman-mode-log.jsonl \
-          ~/.claude/.caveman-nudge-shown ~/.claude/hooks/caveman-statusline.sh
+          ~/.claude/.caveman-nudge-shown ~/.claude/hooks/caveman-statusline.sh \
+          ~/.claude/.caveman-history.jsonl
+    rm -rf ~/.claude/.caveman-sessions
     -rmdir ~/.claude/hooks 2>/dev/null
     @echo "Removed plugins + marketplaces."
 
@@ -199,7 +201,7 @@ win-uninstall-plugins:
     -claude plugin marketplace remove caveman
     -claude plugin marketplace remove i-have-adhd
     -claude plugin marketplace remove claude-hud
-    powershell -NoProfile -Command "'.ponytail-active','.ponytail-statusline-nudged','ponytail-modes','.caveman-active','.caveman-mode-log.jsonl','.caveman-nudge-shown','hooks\caveman-statusline.sh' | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\\\$_\" }"
+    powershell -NoProfile -Command "'.ponytail-active','.ponytail-statusline-nudged','ponytail-modes','.caveman-active','.caveman-mode-log.jsonl','.caveman-nudge-shown','hooks\caveman-statusline.sh','.caveman-history.jsonl','.caveman-sessions' | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\\\$_\" }"
 
 win-uninstall-skills:
     powershell -NoProfile -Command "'find-skills','agent-browser','skill-creator','frontend-ui-engineering','security-audit' | ForEach-Object { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\skills\\\$_\" }"
