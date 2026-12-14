@@ -28,17 +28,15 @@ mac-install-all: mac-install-plugins mac-install-skills mac-install-rtk mac-inst
 mac-install-agents:
     mkdir -p ~/.claude/agents
     cp {{agents_dir}}/*.md ~/.claude/agents/
+    # Agents earlier versions shipped; removed so an update doesn't leave them behind.
+    rm -f ~/.claude/agents/cavecrew-reviewer.md ~/.claude/agents/cavecrew-investigator-deep.md
     @echo "Installed CaveCrew agents."
 
-# superpowers + ponytail + caveman from their marketplaces.
+# ponytail from its marketplace.
 mac-install-plugins:
-    claude plugin marketplace add obra/superpowers-marketplace || true
     claude plugin marketplace add DietrichGebert/ponytail || true
-    claude plugin marketplace add JuliusBrussee/caveman || true
-    claude plugin install superpowers
     claude plugin install ponytail
-    claude plugin install caveman@caveman
-    @echo "Installed plugins (their hooks/commands/skills come bundled)."
+    @echo "Installed ponytail (its hooks/commands/skills come bundled)."
 
 # Requires Node/npx. -g/--global is required — without it the CLI installs
 # project-level, nesting a stray .claude/skills under cwd.
@@ -71,12 +69,10 @@ mac-update: mac-update-plugins mac-install-skills mac-update-rtk mac-install-age
     @echo "Updated. Restart Claude Code to load the new versions."
 
 # Re-running install doesn't: `marketplace add` skips existing marketplaces.
-# Refresh the marketplaces, then update each plugin to its latest version.
+# Refresh the marketplaces, then update ponytail to its latest version.
 mac-update-plugins:
     claude plugin marketplace update
-    claude plugin update superpowers
     claude plugin update ponytail
-    claude plugin update caveman@caveman
 
 # rtk: `brew upgrade` if brew-managed, else rerun the install script; then refresh the hook.
 mac-update-rtk:
@@ -101,7 +97,7 @@ mac-uninstall-plugins:
     claude plugin uninstall superpowers || true
     claude plugin uninstall ponytail || true
     claude plugin uninstall caveman || true
-    # Legacy: i-have-adhd and claude-hud were installed by earlier versions.
+    # Legacy: superpowers, caveman, i-have-adhd and claude-hud were installed by earlier versions.
     claude plugin uninstall i-have-adhd || true
     claude plugin uninstall claude-hud || true
     claude plugin marketplace remove superpowers-marketplace || true
@@ -150,15 +146,11 @@ win-install-all: win-install-plugins win-install-skills win-install-rtk win-inst
     @echo "Done. Restart Claude Code."
 
 win-install-agents:
-    powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\agents | Out-Null; Copy-Item {{agents_dir}}\*.md \$env:USERPROFILE\.claude\agents\ -Force; Write-Host 'Installed CaveCrew agents.'"
+    powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\agents | Out-Null; Copy-Item {{agents_dir}}\*.md \$env:USERPROFILE\.claude\agents\ -Force; 'cavecrew-reviewer','cavecrew-investigator-deep' | ForEach-Object { Remove-Item -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\agents\\\$_.md\" }; Write-Host 'Installed CaveCrew agents.'"
 
 win-install-plugins:
-    -claude plugin marketplace add obra/superpowers-marketplace
     -claude plugin marketplace add DietrichGebert/ponytail
-    -claude plugin marketplace add JuliusBrussee/caveman
-    claude plugin install superpowers
     claude plugin install ponytail
-    claude plugin install caveman@caveman
 
 # Requires Node/npx. -g/--global is required — without it the CLI installs
 # project-level, nesting a stray .claude\skills under cwd.
@@ -183,9 +175,7 @@ win-update: win-update-plugins win-install-skills win-update-rtk win-install-age
 
 win-update-plugins:
     claude plugin marketplace update
-    claude plugin update superpowers
     claude plugin update ponytail
-    claude plugin update caveman@caveman
 
 # rtk: update the way it was installed (release zip or `cargo install --force`), then re-init the hook.
 win-update-rtk:
@@ -201,7 +191,7 @@ win-uninstall-plugins:
     -claude plugin uninstall superpowers
     -claude plugin uninstall ponytail
     -claude plugin uninstall caveman
-    # Legacy: i-have-adhd and claude-hud were installed by earlier versions.
+    # Legacy: superpowers, caveman, i-have-adhd and claude-hud were installed by earlier versions.
     -claude plugin uninstall i-have-adhd
     -claude plugin uninstall claude-hud
     -claude plugin marketplace remove superpowers-marketplace

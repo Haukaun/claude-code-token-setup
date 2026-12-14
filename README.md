@@ -2,7 +2,7 @@
 
 A batteries-included, token-efficient [Claude Code](https://claude.com/claude-code) setup — the Claude Code counterpart of [`opencode-token-setup`](https://github.com/Haukaun/opencode-token-setup). Clone it and one command reproduces the whole thing on a fresh machine: subagents, plugins, skills, rtk, and hooks.
 
-The core idea: route grunt work (locate, edit) to **Haiku** and reserve **Sonnet** for judgment, with every subagent returning caveman-compressed output so the main thread stays cheap. Read agents search narrow (Grep/Glob) and read only the lines they need.
+The core idea: keep the main thread small. Narrow, fully specified work (locating code, mechanical edits) can go to **Haiku** subagents that return compact receipts, and rtk shrinks shell output before it reaches the context. The setup follows Anthropic's [Unhobbling Agent Harnesses](https://claude.dev/blog/unhobbling-agent-harnesses) guidance: no mandatory delegation, no fixed reviewer roles, no prompt boosters or scripted process.
 
 ## What's included
 
@@ -10,18 +10,16 @@ The core idea: route grunt work (locate, edit) to **Haiku** and reserve **Sonnet
 
 | Agent | Model | Job |
 |---|---|---|
-| `cavecrew-investigator` | haiku | Read-only code locator. Grep-first. Compressed `path:line` table. Escalates when ambiguous. |
-| `cavecrew-builder` | haiku | Surgical 1-2 file edits. Refuses 3+ files. No shell/push/delete. Returns a diff receipt. |
-| `cavecrew-reviewer` | sonnet | Diff/branch review. One line per finding, severity-tagged. |
-| `cavecrew-investigator-deep` | sonnet | Cross-module tracing. Spawned only when the investigator escalates. |
+| `cavecrew-investigator` | haiku | Read-only code locator. Compact `path:line` table. Hands ambiguous or cross-module questions back to the main thread. |
+| `cavecrew-builder` | haiku | Small 1-2 file edits that need no judgment. No Bash, so it can't run commands, push or delete. Returns a diff receipt. |
 
-The caveman plugin ships its own `caveman:cavecrew-investigator`, `caveman:cavecrew-builder` and `caveman:cavecrew-reviewer`, and they can't be removed without removing caveman. Prefer this repo's versions: its builder is pinned to Haiku with no Bash (the plugin's runs on your main model with every tool), and its reviewer uses Sonnet for judgment calls. Name them explicitly ("use cavecrew-builder to …") to be sure you get these.
+Claude delegates to them when their descriptions say it pays off; nothing forces it. Earlier versions also shipped `cavecrew-reviewer` and `cavecrew-investigator-deep` (Sonnet). They were dropped because a fixed reviewer role and a second Sonnet tier cost more than they saved; use `/code-review` and the main thread instead. `mac-install-agents` removes the old copies.
 
-**Plugins** (installed from their marketplaces via `claude plugin`; their hooks, commands, and skills come bundled):
+**Plugin** (installed from its marketplace via `claude plugin`; its hooks, commands, and skills come bundled):
 
-- [superpowers](https://github.com/obra/superpowers-marketplace) — brainstorming, writing-plans, TDD, debugging, code-review skills.
-- [ponytail](https://github.com/DietrichGebert/ponytail) — lazy-code discipline (YAGNI, stdlib-first).
-- [caveman](https://github.com/JuliusBrussee/caveman) — caveman-compresses output, cutting filler tokens.
+- [ponytail](https://github.com/DietrichGebert/ponytail) — lazy-code discipline (YAGNI, stdlib-first) and short replies.
+
+Earlier versions also installed **superpowers** and **caveman**. superpowers was dropped because its session-start text relies on what Anthropic's unhobbling guidance calls anti-patterns: boosters ("EXTREMELY_IMPORTANT", "MUST"), mandatory process (brainstorm first, TDD) and verification rituals. caveman was dropped because it overlapped ponytail (both inject reply-style text on every prompt) and shipped duplicate `caveman:cavecrew-*` agents. To remove them from a machine that has them: `claude plugin uninstall superpowers` and `claude plugin uninstall caveman` (or `just mac-uninstall-plugins`, which removes all plugins).
 
 **Skills** — installed via the [`npx skills`](https://github.com/vercel-labs/skills) CLI into `~/.claude/skills`:
 
@@ -41,7 +39,7 @@ The caveman plugin ships its own `caveman:cavecrew-investigator`, `caveman:cavec
 
 (rtk manages its own hook via `rtk init -g`.)
 
-Planning/brainstorming agents are intentionally **not** shipped — superpowers already covers them, and Claude Code has a built-in Plan agent.
+Planning agents are intentionally **not** shipped: plan mode (Opus via `opusplan`) and Claude Code's built-in Plan agent cover them.
 
 ## Prerequisites
 
@@ -71,7 +69,7 @@ Install piece by piece if you prefer:
 
 ```sh
 just mac-install-agents     # CaveCrew subagents only
-just mac-install-plugins    # superpowers + ponytail + caveman
+just mac-install-plugins    # ponytail
 just mac-install-skills     # find-skills, skill-creator, frontend-ui-engineering, security-audit (npx skills)
 just mac-install-rtk        # rtk binary + transparent Bash-rewrite hook
 just mac-install-hooks      # security guard + opusplan model (idempotent, non-clobbering)
@@ -88,7 +86,7 @@ git pull                     # new agents, hooks and recipes from this repo
 just mac-update              # Windows: just win-update
 ```
 
-It refreshes the plugin marketplaces and updates superpowers, ponytail and caveman, re-installs the skills from their repos, upgrades rtk (Homebrew, the install script, or on Windows the latest release zip / `cargo install --force`), and re-copies the agents and security guard. Restart Claude Code afterward.
+It refreshes the plugin marketplaces and updates ponytail, re-installs the skills from their repos, upgrades rtk (Homebrew, the install script, or on Windows the latest release zip / `cargo install --force`), and re-copies the agents and security guard. Restart Claude Code afterward.
 
 Nothing is pinned to a version, so an update pulls whatever each upstream project has released, untested against this setup.
 
@@ -101,7 +99,7 @@ just mac-uninstall-all       # removes everything this repo installed
 `mac-uninstall-all` reverses the whole setup and tidies up after it:
 
 - **agents / skills** — removes the CaveCrew agent files and the `npx skills` dirs, then prunes the now-empty `~/.claude/{agents,skills,hooks}` dirs.
-- **plugins** — uninstalls the three plugins + their marketplaces (plus i-have-adhd and claude-hud, which earlier versions installed), and clears ponytail's leftover state markers.
+- **plugins** — uninstalls ponytail + its marketplace (plus superpowers, caveman, i-have-adhd and claude-hud, which earlier versions installed), and clears ponytail's and caveman's leftover state files.
 - **graphify (legacy)** — earlier versions of this setup installed graphify; the uninstall still runs `graphify uninstall` if it is present.
 - **rtk** — removes the hook, the binary (if brew-managed), and rtk's config (`~/.config/rtk`).
 - **settings** — strips only *this repo's* hooks (matched by the `security_guard` marker, plus the legacy `graphify-out` hint hook) and reverts `model` only if it's still `opusplan`; everything else in `settings.json` is left untouched.
@@ -148,4 +146,4 @@ Replace the placeholders and restart Claude Code. Because the memory system uses
 
 ## Usage & cost model
 
-See [`docs/usage.md`](docs/usage.md). Short version: savings come from the main thread **delegating** to the cheap agents — automatically via their descriptions, or explicitly ("use cavecrew-investigator to …").
+See [`docs/usage.md`](docs/usage.md). Short version: the cheap agents help when the main thread delegates narrow work to them. Claude decides that from their descriptions, or you can ask ("use cavecrew-investigator to …").
