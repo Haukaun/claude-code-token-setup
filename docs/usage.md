@@ -2,72 +2,59 @@
 
 ## The cost model
 
-Three levers cut token cost in Claude Code; this setup pulls all of them. The
-third — **rtk** — is independent of the other two: it shrinks *shell output*
-rather than *how the model works*, so it stacks on top.
+Two levers cut token cost in Claude Code, and this setup uses both. They are
+independent, so they stack.
 
-1. **Per-agent model routing.** Each subagent pins its own `model:` in
-   frontmatter. Grunt work runs on Haiku; only judgment/tracing runs on Sonnet.
+1. **Cheap subagents for narrow work.** Two subagents pin `model: haiku` in
+   their frontmatter and return a compact receipt instead of file contents, so
+   your main thread (the priciest model, re-sent every turn) stays small.
 
-   | Agent | Model | Why |
+   | Agent | Model | Worth delegating when |
    |---|---|---|
-   | `cavecrew-investigator` | haiku | High-volume locate work; cheapest tier |
-   | `cavecrew-builder` | haiku | Mechanical 1-2 file edits |
-   | `cavecrew-reviewer` | sonnet | Needs judgment on correctness |
-   | `cavecrew-investigator-deep` | sonnet | Cross-module tracing; spawned rarely |
+   | `cavecrew-investigator` | haiku | A lookup needs several searches and only the locations matter |
+   | `cavecrew-builder` | haiku | A 1-2 file edit is fully specified and needs no judgment |
 
-2. **Context isolation + compression.** Subagents run in their own context and
-   return a caveman-compressed receipt. Your main thread — the priciest model,
-   re-sent every turn — stays lean, so it processes far fewer tokens.
-
-3. **Shell-output compression (rtk).** [rtk](https://github.com/rtk-ai/rtk) is a
+2. **Shell-output compression (rtk).** [rtk](https://github.com/rtk-ai/rtk) is a
    CLI proxy that understands 100+ dev commands and strips the noise from their
-   output — spinners, green "ok" lines, giant trees — before it ever reaches the
-   context (60–90% less on average). `rtk init -g` installs a hook that rewrites
-   Bash commands to their rtk equivalents transparently, so every command and
-   every subagent benefits with no per-command effort. This is orthogonal to the
-   agent-routing lever: routing decides *which model* reads the output; rtk
-   decides *how much* output there is to read.
+   output (spinners, green "ok" lines, giant trees) before it reaches the
+   context. `rtk init -g` installs a hook that rewrites Bash commands to their
+   rtk equivalents, so every command and every subagent benefits with no
+   per-command effort.
 
-**The savings only materialize if the main thread delegates.** If the main model
-does all the grepping and editing itself, model routing buys nothing. Two ways
-to make delegation happen:
+## Delegation is optional
 
-- **Automatic:** the orchestrator picks an agent by its `description`. The
-  descriptions are tuned so "where is X / what calls Y" routes to the
-  investigator and "fix this typo / rename this" routes to the builder.
-- **Explicit:** tell it — "use cavecrew-investigator to find the callers of
-  `foo`", "have cavecrew-builder fix the off-by-one in `bar.ts`".
+Claude decides on its own when a subagent is worth it, based on each agent's
+`description`. Nothing forces delegation: Anthropic's
+[Unhobbling Agent Harnesses](https://claude.dev/blog/unhobbling-agent-harnesses)
+found that mandatory delegation and fixed specialist roles raised cost rather
+than lowering it. The descriptions therefore say *when* delegating pays off, not
+that it must happen.
+
+You can still ask for an agent by name: "use cavecrew-investigator to find the
+callers of `foo`", "have cavecrew-builder fix the off-by-one in `bar.ts`".
 
 ## Recommended main-model posture
 
-The installer sets `"model": "opusplan"` in `~/.claude/settings.json`, which
-picks the right model automatically:
+The installer sets `"model": "opusplan"` in `~/.claude/settings.json`:
 
-- **Plan mode → Opus.** Genuinely hard reasoning (architecture, tricky
-  debugging) runs on the strongest model, but only while you're planning.
-- **Everything else → Sonnet.** Routine execution runs on Sonnet, with the
-  Haiku subagents doing the heavy lifting under it.
+- **Plan mode → Opus.** Hard reasoning (architecture, tricky debugging) runs on
+  the strongest model, but only while you're planning.
+- **Everything else → Sonnet.** Routine execution runs on Sonnet.
 
-This is shared by the Claude Code CLI and the desktop app (same settings file),
-so both follow the same posture. You can still override per-session with
-`/model` — but with `opusplan` you rarely need to. Delegate exploration to the
-cheap agents regardless of which model the main thread is on.
+The Claude Code CLI and the desktop app share this settings file. A model picked
+for a session (with `/model` or in the app) overrides it for that session. If
+work looks shallow, raise the effort level before adding instructions.
 
-## How the agents relate to your existing setup
+## What covers what
 
 | Need | Use |
 |---|---|
-| Brainstorm a feature | superpowers `brainstorming` skill |
-| Write an implementation plan | superpowers `writing-plans` + built-in Plan agent |
-| Locate code / trace architecture | `cavecrew-investigator` → escalates to `-deep` |
-| Small surgical edit | `cavecrew-builder` |
-| Review a diff | `cavecrew-reviewer` (or `/code-review`) |
+| Plan a change | plan mode (Opus via `opusplan`) and the built-in Plan agent |
+| Locate code | `cavecrew-investigator`, or search directly |
+| Small mechanical edit | `cavecrew-builder` |
+| Review a diff | `/code-review` |
 | Full security audit of a codebase | security-audit skill ("security audit this codebase"); token-heavy, run deliberately |
 | Keep code lazy/minimal | ponytail (active globally) |
-| Cut filler from output | caveman |
 | Cut shell-output tokens | rtk (transparent Bash hook) |
 | Find or build a skill | find-skills / skill-creator |
-
-No dedicated planner/brainstorm agents ship here — superpowers already covers
-those, and duplicating them would be maintenance cost for no gain.
+| Check your own prompts and skills for outdated patterns | `/doctor prompt-audit` |
