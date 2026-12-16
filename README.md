@@ -90,6 +90,22 @@ It refreshes the plugin marketplaces and updates ponytail, re-installs the skill
 
 Nothing is pinned to a version, so an update pulls whatever each upstream project has released, untested against this setup.
 
+## Optional: codegraph
+
+[codegraph](https://github.com/colbymchenry/codegraph) (MIT) builds a local code graph (symbols, callers, callees, impact) in SQLite and gives Claude Code MCP tools to query it. It can answer "what calls this" and "what breaks if I change this" in one call where grep takes several. It is **not** part of `install-all`: for small repos, grep and `cavecrew-investigator` do the same job with nothing to keep running.
+
+```sh
+just mac-install-codegraph       # Windows: just win-install-codegraph
+cd ~/code/some-large-repo
+codegraph init --local-only      # builds .codegraph/ and keeps it out of git
+```
+
+The recipe installs the npm package `@colbymchenry/codegraph`, turns its anonymous telemetry off, and wires it into Claude Code only (`--target=claude`). That adds an MCP entry, a small marked section in `~/.claude/CLAUDE.md`, and an auto-allow rule for `mcp__codegraph__*`. It skips codegraph's optional per-prompt hook. A file watcher keeps each index up to date. Update with `codegraph upgrade`.
+
+`just mac-uninstall-codegraph` reverses it (config and CLI). Each project's `.codegraph/` stays; remove it with `codegraph uninit` in that repo. `mac-uninstall-all` does not touch codegraph.
+
+The project reports 62% fewer tokens and 88% fewer tool calls on architecture questions in seven large open-source repos. Those are its own numbers, and its savings varied from 13% to 78% by repo.
+
 ## Uninstall
 
 ```sh

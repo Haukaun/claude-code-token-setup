@@ -80,6 +80,23 @@ mac-update-rtk:
     rtk init -g --auto-patch
     @echo "Updated rtk. Check the version with 'rtk --version'."
 
+# --- optional: codegraph (not part of install-all / update / uninstall-all) ---
+
+# Then run `codegraph init --local-only` in each large repo you want indexed.
+# Telemetry off, no per-prompt hook. Update later with `codegraph upgrade`.
+# Optional: codegraph code-graph MCP server for Claude Code (npm package).
+mac-install-codegraph:
+    npm i -g @colbymchenry/codegraph
+    codegraph telemetry off
+    CODEGRAPH_NO_PROMPT_HOOK=1 codegraph install --target=claude --location=global --yes
+    @echo "Installed codegraph. Restart Claude Code, then run 'codegraph init --local-only' in a repo."
+
+# Project indexes (.codegraph/) stay; remove one with `codegraph uninit` in that repo.
+# Remove codegraph's Claude Code config and its CLI.
+mac-uninstall-codegraph:
+    -codegraph uninstall --yes
+    @echo "Removed codegraph."
+
 # --- uninstalls ---
 
 mac-uninstall-all: mac-uninstall-hooks mac-uninstall-agents mac-uninstall-graphify mac-uninstall-rtk mac-uninstall-skills mac-uninstall-plugins
@@ -182,6 +199,16 @@ win-update-plugins:
 # rtk: update the way it was installed (release zip or `cargo install --force`), then re-init the hook.
 win-update-rtk:
     powershell -NoProfile -ExecutionPolicy Bypass -File scripts/rtk_windows.ps1 -Update
+
+# Optional: codegraph code-graph MCP server for Claude Code (see mac-install-codegraph).
+win-install-codegraph:
+    npm i -g @colbymchenry/codegraph
+    codegraph telemetry off
+    CODEGRAPH_NO_PROMPT_HOOK=1 codegraph install --target=claude --location=global --yes
+
+# Remove codegraph's Claude Code config and its CLI; project indexes stay.
+win-uninstall-codegraph:
+    -codegraph uninstall --yes
 
 win-uninstall-all: win-uninstall-hooks win-uninstall-agents win-uninstall-graphify win-uninstall-rtk win-uninstall-skills win-uninstall-plugins
     @echo "Removed setup."

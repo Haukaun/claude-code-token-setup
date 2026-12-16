@@ -51,6 +51,7 @@ work looks shallow, raise the effort level before adding instructions.
 |---|---|
 | Plan a change | plan mode (Opus via `opusplan`) and the built-in Plan agent |
 | Locate code | `cavecrew-investigator`, or search directly |
+| Trace callers / impact in a large repo | codegraph, if installed (`just mac-install-codegraph`, then `codegraph init --local-only`) |
 | Small mechanical edit | `cavecrew-builder` |
 | Review a diff | `/code-review` |
 | Full security audit of a codebase | security-audit skill ("security audit this codebase"); token-heavy, run deliberately |
