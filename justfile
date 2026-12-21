@@ -7,6 +7,8 @@
 #   hooks   → Bash security guard merged into
 #             ~/.claude/settings.json (plugin hooks come with plugins);
 #             commands also ship inside their plugins
+#   rules   → model choice for delegated work: ~/.claude/MODELS.md, imported
+#             from ~/.claude/CLAUDE.md
 # graphify is no longer installed; the uninstall recipes still remove it (and
 # its old hint hook) from machines that got an earlier version of this setup.
 
@@ -20,9 +22,9 @@ default:
 # macOS / Linux
 # =====================================================================
 
-# Agents + plugins + skills + rtk + hooks.
-mac-install-all: mac-install-plugins mac-install-skills mac-install-rtk mac-install-agents mac-install-hooks
-    @echo "Done. Restart Claude Code to load agents, plugins, skills, rtk, and hooks."
+# Agents + plugins + skills + rtk + hooks + rules.
+mac-install-all: mac-install-plugins mac-install-skills mac-install-rtk mac-install-agents mac-install-hooks mac-install-rules
+    @echo "Done. Restart Claude Code to load agents, plugins, skills, rtk, hooks, and rules."
 
 # CaveCrew subagents → ~/.claude/agents/
 mac-install-agents:
@@ -63,9 +65,14 @@ mac-install-hooks:
     cp scripts/security_guard.py ~/.claude/hooks/
     python3 scripts/merge_settings.py
 
+# Idempotent; adds one `@MODELS.md` line to ~/.claude/CLAUDE.md and leaves the rest.
+# Model choice for delegated work → ~/.claude/MODELS.md
+mac-install-rules:
+    python3 scripts/model_rules.py install
+
 # `git pull` this repo first to pick up new agents, hooks and recipes.
 # Update everything to the latest upstream versions.
-mac-update: mac-update-plugins mac-install-skills mac-update-rtk mac-install-agents mac-install-hooks
+mac-update: mac-update-plugins mac-install-skills mac-update-rtk mac-install-agents mac-install-hooks mac-install-rules
     @echo "Updated. Restart Claude Code to load the new versions."
 
 # Re-running install doesn't: `marketplace add` skips existing marketplaces.
@@ -99,7 +106,7 @@ mac-uninstall-codegraph:
 
 # --- uninstalls ---
 
-mac-uninstall-all: mac-uninstall-hooks mac-uninstall-agents mac-uninstall-graphify mac-uninstall-rtk mac-uninstall-skills mac-uninstall-plugins
+mac-uninstall-all: mac-uninstall-rules mac-uninstall-hooks mac-uninstall-agents mac-uninstall-graphify mac-uninstall-rtk mac-uninstall-skills mac-uninstall-plugins
     @echo "Removed setup."
 
 mac-uninstall-agents:
@@ -152,6 +159,9 @@ mac-uninstall-graphify:
     graphify uninstall 2>/dev/null || true
     @echo "Removed legacy graphify if present. Delete any per-project graphify-out/ by hand."
 
+mac-uninstall-rules:
+    python3 scripts/model_rules.py uninstall
+
 mac-uninstall-hooks:
     python3 scripts/purge_settings.py
     rm -f ~/.claude/hooks/security_guard.py
@@ -161,7 +171,7 @@ mac-uninstall-hooks:
 # Windows (PowerShell)
 # =====================================================================
 
-win-install-all: win-install-plugins win-install-skills win-install-rtk win-install-agents win-install-hooks
+win-install-all: win-install-plugins win-install-skills win-install-rtk win-install-agents win-install-hooks win-install-rules
     @echo "Done. Restart Claude Code."
 
 win-install-agents:
@@ -187,9 +197,12 @@ win-install-hooks:
     powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\hooks | Out-Null; Copy-Item scripts\security_guard.py \$env:USERPROFILE\.claude\hooks\ -Force"
     uv run --no-project python scripts/merge_settings.py
 
+win-install-rules:
+    uv run --no-project python scripts/model_rules.py install
+
 # `git pull` this repo first to pick up new agents, hooks and recipes.
 # Update everything to the latest upstream versions.
-win-update: win-update-plugins win-install-skills win-update-rtk win-install-agents win-install-hooks
+win-update: win-update-plugins win-install-skills win-update-rtk win-install-agents win-install-hooks win-install-rules
     @echo "Updated. Restart Claude Code to load the new versions."
 
 win-update-plugins:
@@ -210,7 +223,7 @@ win-install-codegraph:
 win-uninstall-codegraph:
     -codegraph uninstall --yes
 
-win-uninstall-all: win-uninstall-hooks win-uninstall-agents win-uninstall-graphify win-uninstall-rtk win-uninstall-skills win-uninstall-plugins
+win-uninstall-all: win-uninstall-rules win-uninstall-hooks win-uninstall-agents win-uninstall-graphify win-uninstall-rtk win-uninstall-skills win-uninstall-plugins
     @echo "Removed setup."
 
 win-uninstall-agents:
@@ -240,6 +253,9 @@ win-uninstall-rtk:
 # Legacy: graphify was installed by earlier versions of this setup.
 win-uninstall-graphify:
     -graphify uninstall
+
+win-uninstall-rules:
+    uv run --no-project python scripts/model_rules.py uninstall
 
 win-uninstall-hooks:
     uv run --no-project python scripts/purge_settings.py
