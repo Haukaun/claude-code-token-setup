@@ -1,10 +1,16 @@
-# Choosing a model for delegated work
+# Handing work out, and choosing its model
 
-When you start a subagent or a separate session, pick its model by the kind of work, so the strongest model is spent where judgment matters:
+The main session runs on the model the user picked, often the strongest and most costly one. Spend it on judgment and hand the rest out: do not do work in the main session that a cheaper model does as well. This file is the user asking for that delegation; it does not wait for a request in each conversation.
+
+When you start a subagent or a separate session, set its model by the kind of work:
 
 - **Fable**, or the strongest model you have: writes the plan and validates the result. The last check before a merge stays here, and so does work that touches security, payments or production.
 - **Opus**: writes the code.
-- **Sonnet**: a first look over finished work, and mechanical changes such as copy edits, renames and status documents.
+- **Sonnet**: a first look over finished work, and mechanical work such as copy edits, renames, status documents, and build and release chores (bumping a version, running a build or the tests and reporting what came out).
 - **Haiku**: exploring, which is reading and searching without changing anything.
 
-When the kind of work is unclear, take the tier above. Leave the model of a session or agent that is already running as it is. This covers the work you hand out: the main session runs on the model the user picked.
+Hand a piece of work out when it takes more than a few tool calls. A step that takes only a few is cheaper done where you are than explained to an agent that starts cold.
+
+When the kind of work is unclear, take the tier above. Leave the model of a session or agent that is already running as it is.
+
+A long session costs more on every turn, because each turn reads its history again. When the next piece of work does not need that history, tell the user that a fresh session would be cheaper.
