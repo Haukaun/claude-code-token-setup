@@ -39,6 +39,8 @@ Earlier versions also installed **superpowers** and **caveman**. superpowers was
 
 (rtk manages its own hook via `rtk init -g`.)
 
+**Model rules** — `rules/MODELS.md`, copied to `~/.claude/MODELS.md` and imported from `~/.claude/CLAUDE.md` with one `@MODELS.md` line (the rest of that file is left alone). It tells Claude which model to pick when it hands work to a subagent or a separate session: **Fable** (or the strongest model you have) plans and validates, **Opus** writes the code, **Sonnet** takes a first look and the mechanical changes, **Haiku** explores. It is guidance Claude reads, not a setting that enforces anything, and it does not change the main session's model: that is still `opusplan` or whatever you pick. Edit `~/.claude/MODELS.md` to change the tiers; an update overwrites it with this repo's version.
+
 Planning agents are intentionally **not** shipped: plan mode (Opus via `opusplan`) and Claude Code's built-in Plan agent cover them.
 
 ## Prerequisites
@@ -73,6 +75,7 @@ just mac-install-plugins    # ponytail
 just mac-install-skills     # find-skills, skill-creator, frontend-ui-engineering, security-audit (npx skills)
 just mac-install-rtk        # rtk binary + transparent Bash-rewrite hook
 just mac-install-hooks      # security guard + opusplan model (idempotent, non-clobbering)
+just mac-install-rules      # model choice for delegated work → ~/.claude/MODELS.md + one import line in CLAUDE.md
 ```
 
 `just --list` shows every recipe (each has a `win-` twin).
@@ -119,6 +122,7 @@ just mac-uninstall-all       # removes everything this repo installed
 - **graphify (legacy)** — earlier versions of this setup installed graphify; the uninstall still runs `graphify uninstall` if it is present.
 - **rtk** — removes the hook, the binary (if brew-managed), and rtk's config (`~/.config/rtk`).
 - **settings** — strips only *this repo's* hooks (matched by the `security_guard` marker, plus the legacy `graphify-out` hint hook) and reverts `model` only if it's still `opusplan`; everything else in `settings.json` is left untouched.
+- **model rules** — removes `~/.claude/MODELS.md` and the `@MODELS.md` line from `~/.claude/CLAUDE.md`; the rest of that file stays, and it is deleted only if that line was all it held.
 
 It deliberately does **not** touch things it didn't create — your `~/.claude/cache/`, other plugins' caches, or any Obsidian vault. Any per-project `graphify-out/` folder left from the old graphify setup also stays in place; delete it by hand.
 
