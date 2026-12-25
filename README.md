@@ -1,19 +1,10 @@
 # claude-code-token-setup
 
-A batteries-included, token-efficient [Claude Code](https://claude.com/claude-code) setup — the Claude Code counterpart of [`opencode-token-setup`](https://github.com/Haukaun/opencode-token-setup). Clone it and one command reproduces the whole thing on a fresh machine: subagents, plugins, skills, rtk, and hooks.
+A batteries-included, token-efficient [Claude Code](https://claude.com/claude-code) setup — the Claude Code counterpart of [`opencode-token-setup`](https://github.com/Haukaun/opencode-token-setup). Clone it and one command reproduces the whole thing on a fresh machine: plugins, skills, rtk, hooks, and model rules.
 
-The core idea: keep the main thread small. Narrow, fully specified work (locating code, mechanical edits) can go to **Haiku** subagents that return compact receipts, and rtk shrinks shell output before it reaches the context. The setup follows Anthropic's [Unhobbling Agent Harnesses](https://claude.dev/blog/unhobbling-agent-harnesses) guidance: no mandatory delegation, no fixed reviewer roles, no prompt boosters or scripted process.
+The core idea: keep the main thread small. Model rules tell Claude which work to hand to a cheaper model, and rtk shrinks shell output before it reaches the context. The setup follows Anthropic's [Unhobbling Agent Harnesses](https://claude.dev/blog/unhobbling-agent-harnesses) guidance: no fixed subagent roles, no prompt boosters or scripted process.
 
 ## What's included
-
-**CaveCrew subagents** (`agents/`, copied to `~/.claude/agents/`):
-
-| Agent | Model | Job |
-|---|---|---|
-| `cavecrew-investigator` | haiku | Read-only code locator. Compact `path:line` table. Hands ambiguous or cross-module questions back to the main thread. |
-| `cavecrew-builder` | haiku | Small 1-2 file edits that need no judgment. No Bash, so it can't run commands, push or delete. Returns a diff receipt. |
-
-Claude delegates to them when their descriptions say it pays off; nothing forces it. Earlier versions also shipped `cavecrew-reviewer` and `cavecrew-investigator-deep` (Sonnet). They were dropped because a fixed reviewer role and a second Sonnet tier cost more than they saved; use `/code-review` and the main thread instead. `mac-install-agents` removes the old copies.
 
 **Plugin** (installed from its marketplace via `claude plugin`; its hooks, commands, and skills come bundled):
 
@@ -23,12 +14,11 @@ Earlier versions also installed **superpowers** and **caveman**. superpowers was
 
 **Skills** — installed via the [`npx skills`](https://github.com/vercel-labs/skills) CLI into `~/.claude/skills`:
 
-- [find-skills](https://github.com/vercel-labs/skills) — discovers and installs the right skill for a task.
-- [skill-creator](https://github.com/anthropics/skills) — Anthropic's own skill for building your own skills.
-- [frontend-ui-engineering](https://github.com/addyosmani/agent-skills) — Addy Osmani's frontend UI engineering skill.
 - [security-audit](https://github.com/cloudflare/security-audit-skill) — Cloudflare's multi-phase security audit: maps the codebase, hunts with isolated subagents, has fresh agents try to disprove each finding, and writes `REPORT.md` + `findings.json`. Loads only when you ask for an audit; a full run is token-heavy, so use it deliberately.
 
 > **Where the skills show up:** these are Claude Code skills, so they load in the `claude` CLI and in the desktop app's **Code** tab only. They do **not** appear in the app's **Chat** tab or in the Skills list of your claude.ai settings; those are account skills, managed separately. In Claude Code, a skill loads on its own when your request matches its description (e.g. "run a security audit on this repo"), or you can call it directly by typing `/` and its name (e.g. `/security-audit`).
+
+Earlier versions also installed the **find-skills**, **skill-creator** and **frontend-ui-engineering** skills and the **cavecrew** subagents (pinned to Haiku). They were dropped because they went unused while their descriptions loaded into every session. `just mac-update` removes the agents. It leaves the skills alone, in case you use them; delete their folders in `~/.claude/skills` if you don't.
 
 **rtk** — [rtk-ai/rtk](https://github.com/rtk-ai/rtk), the Rust "token killer": a CLI proxy that compresses shell-command output (60–90% less noise) before it reaches the context. `rtk init -g` installs a transparent hook that rewrites Bash commands automatically.
 
@@ -39,7 +29,7 @@ Earlier versions also installed **superpowers** and **caveman**. superpowers was
 
 (rtk manages its own hook via `rtk init -g`.)
 
-**Model rules** — `rules/MODELS.md`, copied to `~/.claude/MODELS.md` and imported from `~/.claude/CLAUDE.md` with one `@MODELS.md` line (the rest of that file is left alone). It tells Claude to hand work out of the main session instead of doing everything on the costliest model, and which model to pick when it does: **Fable** (or the strongest model you have) plans and validates, **Opus** writes the code, **Sonnet** takes a first look and the mechanical changes, **Haiku** explores. It also has Claude say so when a long session has grown costly and a fresh one would be cheaper. It is guidance Claude reads, not a setting that enforces anything, and it does not change the main session's model: that is still `opusplan` or whatever you pick. Edit `~/.claude/MODELS.md` to change the tiers; an update overwrites it with this repo's version.
+**Model rules** — `rules/MODELS.md`, copied to `~/.claude/MODELS.md` and imported from `~/.claude/CLAUDE.md` with one `@MODELS.md` line (the rest of that file is left alone). It tells Claude to hand work out of the main session instead of doing everything on the costliest model, and which model to pick when it does: **Opus** plans, writes the code and validates, **Sonnet** explores, takes a first look and makes the mechanical changes. Fable and Haiku are left out unless you ask for them, because the rules currently target the 5.6 models. It also has Claude say so when a long session has grown costly and a fresh one would be cheaper. It is guidance Claude reads, not a setting that enforces anything, and it does not change the main session's model: that is still `opusplan` or whatever you pick. Edit `~/.claude/MODELS.md` to change the tiers; an update overwrites it with this repo's version.
 
 Planning agents are intentionally **not** shipped: plan mode (Opus via `opusplan`) and Claude Code's built-in Plan agent cover them.
 
@@ -48,7 +38,7 @@ Planning agents are intentionally **not** shipped: plan mode (Opus via `opusplan
 - [Claude Code](https://claude.com/claude-code) (the `claude` CLI on `PATH`)
 - [`just`](https://just.systems) — `brew install just` / `winget install Casey.Just`
 - [`uv`](https://astral.sh/uv) — Windows only: runs the settings-merge script
-- Node / `npx` — for the `npx skills` CLI (find-skills, skill-creator, frontend-ui-engineering, security-audit)
+- Node / `npx` — for the `npx skills` CLI (security-audit)
 - [`rtk`](https://github.com/rtk-ai/rtk) — `brew install rtk` (the `mac-install-rtk` recipe does this for you)
 - `python3` — for the settings-hook merge (standard on macOS/Linux)
 
@@ -65,14 +55,13 @@ just mac-install-all
 just win-install-all
 ```
 
-Restart Claude Code afterward to load the new agents, plugins, and hooks.
+Restart Claude Code afterward to load the new plugins, skills, hooks, and rules.
 
 Install piece by piece if you prefer:
 
 ```sh
-just mac-install-agents     # CaveCrew subagents only
 just mac-install-plugins    # ponytail
-just mac-install-skills     # find-skills, skill-creator, frontend-ui-engineering, security-audit (npx skills)
+just mac-install-skills     # security-audit (npx skills)
 just mac-install-rtk        # rtk binary + transparent Bash-rewrite hook
 just mac-install-hooks      # security guard + opusplan model (idempotent, non-clobbering)
 just mac-install-rules      # model choice for delegated work → ~/.claude/MODELS.md + one import line in CLAUDE.md
@@ -85,17 +74,17 @@ just mac-install-rules      # model choice for delegated work → ~/.claude/MODE
 Re-running `install-all` does not update plugins that are already installed, so use the update recipe:
 
 ```sh
-git pull                     # new agents, hooks and recipes from this repo
+git pull                     # new rules, hooks and recipes from this repo
 just mac-update              # Windows: just win-update
 ```
 
-It refreshes the plugin marketplaces and updates ponytail, re-installs the skills from their repos, upgrades rtk (Homebrew, the install script, or on Windows the latest release zip / `cargo install --force`), and re-copies the agents and security guard. Restart Claude Code afterward.
+It refreshes the plugin marketplaces and updates ponytail, re-installs the security-audit skill from its repo, upgrades rtk (Homebrew, the install script, or on Windows the latest release zip / `cargo install --force`), re-copies the security guard and `MODELS.md`, and removes the old cavecrew agents. Restart Claude Code afterward.
 
 Nothing is pinned to a version, so an update pulls whatever each upstream project has released, untested against this setup.
 
 ## Optional: codegraph
 
-[codegraph](https://github.com/colbymchenry/codegraph) (MIT) builds a local code graph (symbols, callers, callees, impact) in SQLite and gives Claude Code MCP tools to query it. It can answer "what calls this" and "what breaks if I change this" in one call where grep takes several. It is **not** part of `install-all`: for small repos, grep and `cavecrew-investigator` do the same job with nothing to keep running.
+[codegraph](https://github.com/colbymchenry/codegraph) (MIT) builds a local code graph (symbols, callers, callees, impact) in SQLite and gives Claude Code MCP tools to query it. It can answer "what calls this" and "what breaks if I change this" in one call where grep takes several. It is **not** part of `install-all`: for small repos, grep does the same job with nothing to keep running.
 
 ```sh
 just mac-install-codegraph       # Windows: just win-install-codegraph
@@ -117,7 +106,7 @@ just mac-uninstall-all       # removes everything this repo installed
 
 `mac-uninstall-all` reverses the whole setup and tidies up after it:
 
-- **agents / skills** — removes the CaveCrew agent files and the `npx skills` dirs, then prunes the now-empty `~/.claude/{agents,skills,hooks}` dirs.
+- **agents / skills** — removes the `npx skills` dirs and the cavecrew agent files (including the skills and agents only earlier versions installed), then prunes the now-empty `~/.claude/{agents,skills,hooks}` dirs.
 - **plugins** — uninstalls ponytail + its marketplace (plus superpowers, caveman, i-have-adhd and claude-hud, which earlier versions installed), and clears ponytail's and caveman's leftover state files.
 - **graphify (legacy)** — earlier versions of this setup installed graphify; the uninstall still runs `graphify uninstall` if it is present.
 - **rtk** — removes the hook, the binary (if brew-managed), and rtk's config (`~/.config/rtk`).
@@ -166,4 +155,4 @@ Replace the placeholders and restart Claude Code. Because the memory system uses
 
 ## Usage & cost model
 
-See [`docs/usage.md`](docs/usage.md). Short version: the cheap agents help when the main thread delegates narrow work to them. Claude decides that from their descriptions, or you can ask ("use cavecrew-investigator to …").
+See [`docs/usage.md`](docs/usage.md). Short version: rtk shrinks command output, and the model rules send work that doesn't need the strongest model to a cheaper one.
