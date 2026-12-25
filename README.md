@@ -24,7 +24,7 @@ Earlier versions also installed the **find-skills**, **skill-creator** and **fro
 
 **Hooks & settings** — merged into `~/.claude/settings.json` (non-clobbering):
 
-- a **security guard** `PreToolUse` hook (`scripts/security_guard.py`, installed to `~/.claude/hooks/`) that inspects every Bash command and **blocks catastrophic ones** (`rm -rf /`, fork bombs, disk wipes, reverse shells, history wiping) while **forcing a confirm on risky-but-legit ones** (`curl … | sh`, `git push --force`, `git reset --hard`, `sudo`, reading secret files, committing staged secrets);
+- a **security guard** `PreToolUse` hook (`scripts/security_guard.py`, installed to `~/.claude/hooks/`) that inspects every Bash command and **blocks catastrophic ones** (`rm -rf /`, fork bombs, disk wipes, reverse shells, history wiping, printing `.env` files, committing secrets) while **forcing a confirm on risky-but-legit ones** (`curl … | sh`, `git push --force`, `git reset --hard`, `sudo`, reading credential files);
 - `"model": "opusplan"` — **Opus while in plan mode, Sonnet for execution**. Since the CLI and desktop app share this file, the model setting applies to both.
 
 (rtk manages its own hook via `rtk init -g`.)
@@ -119,13 +119,25 @@ It deliberately does **not** touch things it didn't create — your `~/.claude/c
 
 The `PreToolUse` hook (`scripts/security_guard.py`) is a **seatbelt for the Bash tool** — it runs before every command Claude Code tries to execute and returns one of:
 
-- **deny** (hard block): `rm -rf /` `~` `$HOME` and top-level dirs, fork bombs, `dd`/`mkfs` on raw devices, reverse shells (`/dev/tcp`, `nc -e`), recursive `chmod 777 /`, shell-history wiping, and commits whose staged diff looks like it contains a secret (AWS/Google/GitHub/Slack keys, private keys).
-- **ask** (force a confirm): `curl … | sh`, `git push --force`, `git reset --hard`, `git clean -f`, `sudo`, partition tools, reading credential files (`~/.ssh/id_*`, `.env`, `~/.aws/credentials`, …), writing shell rc / Claude settings, broad `kill -9`, global package installs, and `rm -rf *` / `.`.
+- **deny** (hard block):
+  - `rm -rf` or `find … -delete` on `/`, your home folder, its main folders (`~/Documents`, `~/Library`, …) or system dirs; `diskutil erase…`, `dd`/`mkfs` on raw devices, `shred`.
+  - fork bombs, reverse shells (`/dev/tcp`, `nc -e`), recursive `chmod 777 /`, shell-history wiping.
+  - commits that would add a secret: AWS, Google, GitHub, Slack, Anthropic, OpenAI, Stripe and Supabase keys, private keys, and quoted passwords or tokens. Files staged by a `git add` in the same command are scanned too.
+  - commands that would print a `.env` file: `cat`/`sed`/`grep` on it, a recursive `grep` over a folder that holds one, or inline code (`node -e`, `python -c`, heredocs) that opens it. `.env.example`, `--env-file .env`, `set -a; . ./.env; set +a` and `grep --exclude='.env*'` pass.
+- **ask** (force a confirm): downloaded scripts run in a shell (`curl … | sh`, `bash <(curl …)`), `git push --force` or `+branch`, `git reset --hard`, `git clean -f`, `sudo`, copying a `.env` file, reading credential files (`~/.ssh/id_*`, `~/.aws/credentials`, …), writing shell rc / Claude settings, `kill -9 -1`, and `rm -rf *` / `.`.
 - **pass**: everything else flows through normal permission handling.
+
+Dangerous words in text that is only searched for, printed or stored (`grep sudo README.md`, a commit message) don't trigger it.
+
+The guard covers only the Bash tool. To keep Claude's Read tool out of `.env` files as well, add this to `~/.claude/settings.json` (the installer doesn't):
+
+```json
+{ "permissions": { "deny": ["Read(//**/.env)", "Read(//**/.env.local)", "Read(//**/.env.production)"] } }
+```
 
 Its real value is protecting you **even in auto-accept mode and inside subagents**, where the usual permission prompt is relaxed.
 
-**Honest limits:** it matches command *text*, so obfuscation (base64, variables, aliases) can slip past — it's an accident-stopper, not a defense against a determined adversary. It **fails open** (any parse error → allow) so a bug never bricks your shell, and it only covers the Bash tool. Tune the `DENY_PATTERNS` / `ASK_PATTERNS` lists in the script to taste.
+**Honest limits:** it matches command *text*, so obfuscation (base64, variables, aliases) or a script file that reads `.env` itself can slip past — it's an accident-stopper, not a defense against a determined adversary. It **fails open** (any parse error → allow) so a bug never bricks your shell, and it only covers the Bash tool. Tune the `DENY_PATTERNS` / `ASK_PATTERNS` lists in the script to taste, then run `python3 scripts/test_security_guard.py`.
 
 ## Obsidian (manual)
 
