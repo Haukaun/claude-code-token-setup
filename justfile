@@ -1,18 +1,15 @@
 # claude-code-token-setup — install/uninstall the full setup:
-#   agents  → copied into ~/.claude/agents/
 #   plugins → installed from their marketplaces via `claude plugin`
-#   skills  → find-skills/skill-creator/frontend-ui-engineering/security-audit via
-#             the `npx skills` CLI into ~/.claude/skills; plugin skills come with plugins
+#   skills  → security-audit via the `npx skills` CLI into ~/.claude/skills;
+#             plugin skills come with plugins
 #   rtk     → Rust CLI-output token-killer + its transparent Bash-rewrite hook
 #   hooks   → Bash security guard merged into
 #             ~/.claude/settings.json (plugin hooks come with plugins);
 #             commands also ship inside their plugins
 #   rules   → model choice for delegated work: ~/.claude/MODELS.md, imported
 #             from ~/.claude/CLAUDE.md
-# graphify is no longer installed; the uninstall recipes still remove it (and
-# its old hint hook) from machines that got an earlier version of this setup.
-
-agents_dir := "agents"
+# Earlier versions also installed graphify, the cavecrew agents and more skills and
+# plugins; the uninstall recipes still remove them.
 
 # Default: show recipes.
 default:
@@ -22,17 +19,9 @@ default:
 # macOS / Linux
 # =====================================================================
 
-# Agents + plugins + skills + rtk + hooks + rules.
-mac-install-all: mac-install-plugins mac-install-skills mac-install-rtk mac-install-agents mac-install-hooks mac-install-rules
-    @echo "Done. Restart Claude Code to load agents, plugins, skills, rtk, hooks, and rules."
-
-# CaveCrew subagents → ~/.claude/agents/
-mac-install-agents:
-    mkdir -p ~/.claude/agents
-    cp {{agents_dir}}/*.md ~/.claude/agents/
-    # Agents earlier versions shipped; removed so an update doesn't leave them behind.
-    rm -f ~/.claude/agents/cavecrew-reviewer.md ~/.claude/agents/cavecrew-investigator-deep.md
-    @echo "Installed CaveCrew agents."
+# Plugins + skills + rtk + hooks + rules.
+mac-install-all: mac-install-plugins mac-install-skills mac-install-rtk mac-install-hooks mac-install-rules
+    @echo "Done. Restart Claude Code to load plugins, skills, rtk, hooks, and rules."
 
 # ponytail from its marketplace.
 mac-install-plugins:
@@ -45,11 +34,8 @@ mac-install-plugins:
 # Skills via `npx skills` (github.com/vercel-labs/skills) → ~/.claude/skills
 mac-install-skills:
     mkdir -p ~/.claude/skills
-    npx -y skills add vercel-labs/skills --skill find-skills --agent claude-code -g -y
-    npx -y skills add anthropics/skills --skill skill-creator --agent claude-code -g -y
-    npx -y skills add addyosmani/agent-skills --skill frontend-ui-engineering --agent claude-code -g -y
     npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y
-    @echo "Installed skills (find-skills, skill-creator, frontend-ui-engineering, security-audit)."
+    @echo "Installed skills (security-audit)."
 
 # https://github.com/rtk-ai/rtk . `rtk init -g` writes the global Claude hook.
 # rtk — Rust CLI-output token-killer + its transparent Bash-rewrite hook.
@@ -70,9 +56,10 @@ mac-install-hooks:
 mac-install-rules:
     python3 scripts/model_rules.py install
 
-# `git pull` this repo first to pick up new agents, hooks and recipes.
+# `git pull` this repo first to pick up new rules, hooks and recipes.
+# Also removes the cavecrew agents earlier versions installed.
 # Update everything to the latest upstream versions.
-mac-update: mac-update-plugins mac-install-skills mac-update-rtk mac-install-agents mac-install-hooks mac-install-rules
+mac-update: mac-update-plugins mac-install-skills mac-update-rtk mac-uninstall-agents mac-install-hooks mac-install-rules
     @echo "Updated. Restart Claude Code to load the new versions."
 
 # Re-running install doesn't: `marketplace add` skips existing marketplaces.
@@ -109,6 +96,7 @@ mac-uninstall-codegraph:
 mac-uninstall-all: mac-uninstall-rules mac-uninstall-hooks mac-uninstall-agents mac-uninstall-graphify mac-uninstall-rtk mac-uninstall-skills mac-uninstall-plugins
     @echo "Removed setup."
 
+# Legacy: the cavecrew agents were installed by earlier versions of this setup.
 mac-uninstall-agents:
     rm -f ~/.claude/agents/cavecrew-investigator.md \
           ~/.claude/agents/cavecrew-builder.md \
@@ -171,11 +159,8 @@ mac-uninstall-hooks:
 # Windows (PowerShell)
 # =====================================================================
 
-win-install-all: win-install-plugins win-install-skills win-install-rtk win-install-agents win-install-hooks win-install-rules
+win-install-all: win-install-plugins win-install-skills win-install-rtk win-install-hooks win-install-rules
     @echo "Done. Restart Claude Code."
-
-win-install-agents:
-    powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\agents | Out-Null; Copy-Item {{agents_dir}}\*.md \$env:USERPROFILE\.claude\agents\ -Force; 'cavecrew-reviewer','cavecrew-investigator-deep' | ForEach-Object { Remove-Item -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\agents\\\$_.md\" }; Write-Host 'Installed CaveCrew agents.'"
 
 win-install-plugins:
     -claude plugin marketplace add DietrichGebert/ponytail
@@ -185,7 +170,7 @@ win-install-plugins:
 # project-level, nesting a stray .claude\skills under cwd.
 # Skills via `npx skills` → %USERPROFILE%\.claude\skills
 win-install-skills:
-    powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\skills | Out-Null; Set-Location \$env:USERPROFILE; npx -y skills add vercel-labs/skills --skill find-skills --agent claude-code -g -y; npx -y skills add anthropics/skills --skill skill-creator --agent claude-code -g -y; npx -y skills add addyosmani/agent-skills --skill frontend-ui-engineering --agent claude-code -g -y; npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y"
+    powershell -NoProfile -Command "New-Item -ItemType Directory -Force -Path \$env:USERPROFILE\.claude\skills | Out-Null; Set-Location \$env:USERPROFILE; npx -y skills add cloudflare/security-audit-skill --skill security-audit --agent claude-code -g -y"
 
 # Skips if present, else `cargo install`, else the latest release zip into ~\.local\bin
 # (added to PATH); then inits the hook. Logic lives in scripts/rtk_windows.ps1.
@@ -200,9 +185,10 @@ win-install-hooks:
 win-install-rules:
     uv run --no-project python scripts/model_rules.py install
 
-# `git pull` this repo first to pick up new agents, hooks and recipes.
+# `git pull` this repo first to pick up new rules, hooks and recipes.
+# Also removes the cavecrew agents earlier versions installed.
 # Update everything to the latest upstream versions.
-win-update: win-update-plugins win-install-skills win-update-rtk win-install-agents win-install-hooks win-install-rules
+win-update: win-update-plugins win-install-skills win-update-rtk win-uninstall-agents win-install-hooks win-install-rules
     @echo "Updated. Restart Claude Code to load the new versions."
 
 win-update-plugins:
@@ -226,6 +212,7 @@ win-uninstall-codegraph:
 win-uninstall-all: win-uninstall-rules win-uninstall-hooks win-uninstall-agents win-uninstall-graphify win-uninstall-rtk win-uninstall-skills win-uninstall-plugins
     @echo "Removed setup."
 
+# Legacy: the cavecrew agents were installed by earlier versions of this setup.
 win-uninstall-agents:
     powershell -NoProfile -Command "'cavecrew-investigator','cavecrew-builder','cavecrew-reviewer','cavecrew-investigator-deep' | ForEach-Object { Remove-Item -Force -ErrorAction SilentlyContinue \"\$env:USERPROFILE\.claude\agents\\\$_.md\" }; Write-Host 'Removed CaveCrew agents.'"
 
